@@ -12,6 +12,10 @@ const io = new Server(server, { maxHttpBufferSize: 6e6 });
 app.use(express.static(path.join(__dirname, 'public')));
 
 const users = new Map(); // name -> socket id
+const games = new Map(); // XO games between two players
+const general = []; // last 50 public messages
+const gameKey = (a, b) => JSON.stringify([a, b].sort());
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const avatars = new Map(); // name -> picture
 let stories = []; // kept in memory for 24 hours
 const isPic = (v) => typeof v === 'string' && v.length < 4e5 && /^data:image\/jpeg;base64,/.test(v);
@@ -36,6 +40,7 @@ io.on('connection', (socket) => {
     reply(null);
     sendUsers();
     socket.emit('stories', liveStories());
+    socket.emit('history', general);
   });
 
   socket.on('story', (s) => {
@@ -64,6 +69,27 @@ io.on('connection', (socket) => {
     }
   });
 
+  socket.on('xo', (m) => {
+    const me = socket.data.name;
+    const to = clean(m?.to);
+    if (!me || me === to || !users.has(to)) return;
+    const key = gameKey(me, to);
+    let g = games.get(key);
+    if (m.cell === -1) {
+      if (g && !g.winner) return; // finish the current game first
+      g = { board: Array(9).fill(''), x: me, o: to, turn: me, winner: '' };
+      games.set(key, g);
+    } else {
+      if (!g || g.winner || g.turn !== me || g.board[m.cell] !== '') return;
+      g.board[m.cell] = g.x === me ? 'X' : 'O';
+      if (LINES.some((l) => l.every((i) => g.board[i] === g.board[m.cell]))) g.winner = me;
+      else if (g.board.every(Boolean)) g.winner = 'draw';
+      g.turn = to;
+    }
+    socket.emit('xo', { ...g, chat: '@' + to });
+    io.to(users.get(to)).emit('xo', { ...g, chat: '@' + me });
+  });
+
   socket.on('join', (group) => {
     group = clean(group);
     if (socket.data.name && group) socket.join('g:' + group);
@@ -89,13 +115,25 @@ io.on('connection', (socket) => {
       if (id !== socket.id) socket.emit('message', { ...msg, chat: '@' + to });
     } else {
       const room = to === 'General' ? 'General' : 'g:' + to;
-      if (socket.rooms.has(room)) io.to(room).emit('message', { ...msg, chat: '#' + to });
+      if (!socket.rooms.has(room)) return;
+      const out = { ...msg, chat: '#' + to };
+      if (room === 'General') {
+        general.push(out);
+        if (general.length > 50) general.shift();
+      }
+      io.to(room).emit('message', out);
     }
   });
 
   socket.on('disconnect', () => {
     if (!socket.data.name) return;
     users.delete(socket.data.name);
+    for (const [key, g] of games) {
+      if (g.x !== socket.data.name && g.o !== socket.data.name) continue;
+      games.delete(key);
+      const other = users.get(g.x === socket.data.name ? g.o : g.x);
+      if (other) io.to(other).emit('xo', { chat: '@' + socket.data.name, gone: true });
+    }
     avatars.delete(socket.data.name);
     sendUsers();
   });
