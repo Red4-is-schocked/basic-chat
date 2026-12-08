@@ -5,63 +5,68 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Local Chat</title>
 <style>
-  :root { --bg:#eef1f8; --panel:#fff; --ink:#17203a; --accent:#3446c8; --mine:#dbe0ff; color-scheme:light; }
-  @media (prefers-color-scheme:dark) { :root { --bg:#121727; --panel:#1c2338; --ink:#e8ebf7; --accent:#7f8eff; --mine:#303b78; color-scheme:dark; } }
-  * { box-sizing:border-box; }
-  body { margin:0; height:100dvh; font-family:system-ui,sans-serif; background:var(--bg); color:var(--ink); }
-  input, button { font:inherit; padding:10px; border-radius:8px; border:1px solid #8885; background:var(--panel); color:var(--ink); min-width:0; }
-  button { cursor:pointer; }
-  [hidden] { display:none !important; }
-  #login { max-width:320px; margin:auto; padding:20px; display:grid; gap:10px; }
-  #app { display:grid; grid-template-columns:minmax(110px,220px) 1fr; grid-template-rows:100%; height:100%; }
-  aside { background:var(--panel); padding:8px; overflow:auto; display:flex; flex-direction:column; gap:6px; }
-  aside button { text-align:left; flex-shrink:0; overflow:hidden; text-overflow:ellipsis; }
-  aside button.active { background:var(--accent); color:#fff; }
-  main { display:flex; flex-direction:column; min-height:0; min-width:0; }
-  h2 { margin:0; padding:12px; font-size:1.1rem; }
-  #messages { flex:1; overflow:auto; padding:12px; display:flex; flex-direction:column; gap:8px; }
-  .msg { background:var(--panel); padding:8px 12px; border-radius:12px; align-self:flex-start; max-width:85%; overflow-wrap:anywhere; }
-  .msg.me { background:var(--mine); align-self:flex-end; }
-  .msg small { display:block; opacity:.7; }
-  .msg img, .msg audio { max-width:100%; display:block; }
-  #form { display:flex; gap:6px; padding:8px; }
-  #text { flex:1; }
-  button, #form label { min-height:44px; touch-action:manipulation; }
-  #form { align-items:center; padding-bottom:calc(8px + env(safe-area-inset-bottom)); }
-  #back { display:none; }
-  header { display:flex; align-items:center; padding:0 8px; }
-  @media (max-width:600px) {
-    #app { grid-template-columns:100%; }
-    #app main, #app.open aside { display:none; }
-    #app.open main { display:flex; }
-    #back { display:block; }
-    aside button { min-height:56px; }
-  }
-  :root { --grad:linear-gradient(135deg,#5b4bdb,#a23fc4); --accent:#6a48d7; }
-  body { background:radial-gradient(circle at 15% 10%,#8b7bff33,transparent 45%),radial-gradient(circle at 90% 90%,#e45bc433,transparent 45%),var(--bg); }
-  input, button { border-radius:14px; }
-  :focus-visible { outline:3px solid var(--accent); outline-offset:1px; }
-  #login { position:relative; top:50%; transform:translateY(-50%); margin:0 auto; width:calc(100% - 32px); max-width:360px; padding:28px; text-align:center; background:var(--panel); border-radius:28px; box-shadow:0 20px 50px #2a1a6a33; }
-  #login h1, #login p { margin:0; }
-  .logo { font-size:3rem; }
-  #login button, #form button, aside button.active { background:var(--grad); color:#fff; border:0; font-weight:600; }
-  aside { border-right:1px solid #8883; padding:12px; }
-  aside button { border:0; background:var(--bg); padding:12px 14px; }
-  header { background:var(--panel); border-bottom:1px solid #8883; gap:6px; }
-  .msg { border-radius:18px 18px 18px 4px; box-shadow:0 2px 6px #0001; line-height:1.4; }
-  .msg.me { background:var(--grad); color:#fff; border-radius:18px 18px 4px 18px; }
-  .msg img { border-radius:12px; margin-top:4px; }
-  #text { border-radius:24px; padding-inline:16px; }
-  .avatar { width:34px; height:34px; border-radius:50%; object-fit:cover; vertical-align:middle; margin-right:8px; background:var(--grad); color:#fff; display:inline-grid; place-items:center; font-weight:700; }
-  .add { cursor:pointer; padding:10px; text-align:center; border:2px dashed var(--accent); border-radius:14px; }
-  #stories { display:flex; gap:6px; overflow-x:auto; flex-shrink:0; }
-  #stories button { padding:2px; width:52px; height:52px; border-radius:50%; background:var(--grad); }
-  #stories .avatar { margin:0; width:44px; height:44px; }
-  #typing { padding:0 12px; min-height:1.3em; }
-  #emojis { display:flex; justify-content:space-around; }
-  #emojis button { border:0; background:none; font-size:1.4rem; }
-  #viewer { position:fixed; inset:0; background:#000e; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:16px; }
-  #viewer img { max-width:100%; max-height:70%; border-radius:16px; }
+:root{--bg:#f3f4fa;--panel:#fff;--soft:#eef0f8;--ink:#171a2e;--dim:#697089;--line:#e3e5f0;--accent:#6254e8;--grad:linear-gradient(135deg,#5b5bf0,#9b45d6);color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f111c;--panel:#171a29;--soft:#222639;--ink:#eceefa;--dim:#9aa1bd;--line:#2b3047;--accent:#9188ff;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100dvh;font:15px/1.45 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+input,button{font:inherit;font-size:16px;color:inherit;border:0;border-radius:12px;background:var(--soft);padding:10px 14px;min-width:0}
+button,label{cursor:pointer;touch-action:manipulation}button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#login{display:grid;gap:12px;width:min(380px,calc(100% - 32px));margin:0 auto;position:relative;top:50%;transform:translateY(-50%);padding:32px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:24px;box-shadow:0 24px 60px #2b206622}
+#login h1,#login p{margin:0}#login p{color:var(--dim)}.logo{font-size:3rem}#photo{width:100%;margin-top:6px;font-size:13px}
+#login button,#form button,#play{background:var(--grad);color:#fff;font-weight:600}
+#app{display:grid;grid-template:100%/340px 1fr;height:100%;max-width:1280px;margin:0 auto;background:var(--panel)}
+aside{display:flex;flex-direction:column;gap:10px;padding:14px;border-right:1px solid var(--line);min-height:0}
+.brand{margin:0;font-size:1.4rem}
+.add{text-align:center;padding:8px;border-radius:12px;background:var(--soft);color:var(--accent);font-weight:600}
+#stories{display:flex;gap:8px;overflow-x:auto;flex-shrink:0;min-height:56px;align-items:center}
+#stories:empty::after{content:"No stories yet";color:var(--dim);margin:auto}
+#stories button{flex:none;padding:3px;border-radius:50%;background:var(--grad)}
+#list{flex:1;overflow-y:auto;min-height:0}
+.chat{display:flex;align-items:center;gap:12px;width:100%;padding:10px;background:none;text-align:left}
+.chat:hover,.chat.active{background:var(--soft)}
+.info{flex:1;min-width:0}.info b,.info span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.info span{color:var(--dim);font-size:13px}
+.badge{background:var(--accent);color:#fff;border-radius:20px;padding:1px 8px;font-size:12px}
+.avatar{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--grad);color:#fff;font-weight:700}
+main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+header{display:flex;align-items:center;gap:8px;padding:10px 14px;min-height:64px;background:var(--panel);border-bottom:1px solid var(--line)}
+#title{flex:1;margin:0;font-size:1.1rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#back{display:none}
+#messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:20px}
+#messages:empty::after{content:"No messages yet. Say hi 👋";margin:auto;color:var(--dim)}
+.msg{align-self:flex-start;max-width:min(75%,520px);padding:8px 14px;border-radius:4px 18px 18px 18px;background:var(--panel);box-shadow:0 1px 2px #0002;overflow-wrap:anywhere;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:var(--grad);color:#fff;border-radius:18px 4px 18px 18px}
+.msg small{display:flex;align-items:center;gap:6px;font-size:12px;opacity:.75}
+.msg .avatar{width:20px;height:20px;font-size:10px}.msg img,.msg audio{display:block;max-width:100%;border-radius:10px}
+#typing{padding:0 20px;min-height:1.4em;color:var(--dim)}
+#emojis{display:flex;gap:4px;padding:0 10px;overflow-x:auto}#emojis button{background:none;font-size:20px}
+#form{display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+#text{flex:1;border-radius:24px}
+#game{text-align:center;padding:10px;background:var(--panel)}#status{margin:0 0 8px;font-weight:600}
+#board{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center}#board button{height:56px;padding:0;font-weight:700}
+#viewer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:#000e;color:#fff}
+#viewer img{max-width:100%;max-height:70%;border-radius:16px}#viewer button{color:#000;background:#fff}
+@media(max-width:700px){#app{grid-template-columns:100%}#app main,#app.open aside{display:none}#app.open main{display:flex}#back{display:block}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Aurora glass theme */
+:root,:root{--bg:#0b0820;--panel:#ffffff0d;--soft:#ffffff14;--ink:#f4f2ff;--dim:#aaa3d1;--line:#ffffff1a;--accent:#a99bff;--grad:linear-gradient(135deg,#7557ff,#d63fa8 70%,#f0716a);color-scheme:dark}
+body{font-family:Outfit,system-ui,sans-serif;background:radial-gradient(ellipse at 0 0,#4b2bbf88,transparent 55%),radial-gradient(ellipse at 100% 100%,#b52c7f77,transparent 55%),radial-gradient(ellipse at 90% 0,#0e7c9e66,transparent 45%),var(--bg)}
+#app,main{background:transparent}
+#login,aside,header,#form,#game{background:var(--panel);backdrop-filter:blur(20px)}
+@media(min-width:900px){#app{height:calc(100% - 32px);position:relative;top:16px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:0 30px 90px #0008}}
+.brand,#login h1{font-size:1.8rem;background:linear-gradient(90deg,#c4b8ff,#ff9ad5);-webkit-background-clip:text;background-clip:text;color:transparent}
+button{transition:filter .15s,transform .1s}button:hover:enabled{filter:brightness(1.2)}button:active:enabled{transform:scale(.96)}
+.chat{border-radius:18px;margin-bottom:4px}.chat.active{background:linear-gradient(90deg,#7557ff55,#d63fa822);box-shadow:inset 0 0 0 1px #ffffff22}
+.avatar{box-shadow:0 0 0 2px #ffffff30}
+.msg{background:#ffffff17;box-shadow:none;border:1px solid var(--line)}
+.msg.me{background:var(--grad);border:0;box-shadow:0 8px 24px #7557ff44}
+#form button,#login button,#play{border-radius:24px;box-shadow:0 6px 20px #b43fc055}
+#game{margin:10px auto 0;padding:14px 24px;border:1px solid var(--line);border-radius:24px}
+#board{grid-template-columns:repeat(3,64px)}#board button{height:64px;font-size:2rem;border-radius:16px;color:#7fe9ff;text-shadow:0 0 14px currentColor}
+#board button.o{color:#ff8fcf}
+#viewer{background:#0b0820f2}
 </style>
 </head>
 <body>
@@ -76,13 +81,16 @@
 </form>
 <div id="app" hidden>
   <aside>
+    <h3 class="brand">💬 Local Chat</h3>
     <label class="add">📸 Add story<input id="storyFile" type="file" accept="image/*" hidden></label>
     <div id="stories"></div>
     <button id="newGroup">+ Join group</button>
-    <div id="list" style="display:contents"></div>
+    <input id="search" type="search" placeholder="Search chats" aria-label="Search chats">
+    <div id="list"></div>
   </aside>
   <main>
-    <header><button id="back" type="button" aria-label="Back to chats">‹</button><h2 id="title"></h2></header>
+    <header><button id="back" type="button" aria-label="Back to chats">‹</button><h2 id="title"></h2><button id="play" type="button">🎮 XO</button></header>
+    <div id="game" hidden><p id="status"></p><div id="board"></div></div>
     <div id="messages"></div>
     <small id="typing"></small>
     <div id="emojis"></div>
@@ -101,12 +109,46 @@
 <script>
 const socket = io();
 const $ = (id) => document.getElementById(id);
-const phone = matchMedia('(max-width:600px)');
+const phone = matchMedia('(max-width:700px)');
 const seen = () => !phone.matches || $('app').classList.contains('open');
 let me = '', current = '#General', online = [];
 const groups = new Set(['General']);
 const history = {};
 const unread = new Set();
+const games = {};
+const counts = {};
+$('search').oninput = () => render();
+socket.on('history', (list) => { history['#General'] = list; render(); });
+
+function drawGame() {
+  const g = games[current];
+  $('game').hidden = !g;
+  if (!g) return;
+  $('status').textContent = g.winner === 'draw' ? 'Draw 🤝'
+    : g.winner ? (g.winner === me ? 'You win 🎉' : g.winner + ' wins')
+    : g.turn === me ? 'Your turn' : 'Waiting for ' + g.turn;
+  $('board').replaceChildren(...g.board.map((v, cell) => {
+    const b = document.createElement('button');
+    b.textContent = v;
+    if (v === 'O') b.className = 'o';
+    b.setAttribute('aria-label', v || 'Empty square ' + (cell + 1));
+    b.disabled = !!v || !!g.winner || g.turn !== me;
+    b.onclick = () => socket.emit('xo', { to: current.slice(1), cell });
+    return b;
+  }));
+}
+$('play').onclick = () => {
+  if (current[0] === '@') socket.emit('xo', { to: current.slice(1), cell: -1 });
+  else alert('Open a private chat with an online friend, then press XO.');
+};
+socket.on('xo', (g) => {
+  if (g.gone) delete games[g.chat];
+  else {
+    games[g.chat] = g;
+    if (g.chat !== current || !seen()) unread.add(g.chat);
+  }
+  render();
+});
 let avatars = {}, myAvatar = null, shown = 0, lastTyping = 0, typingTimer;
 
 // Shrink pictures before sending so the app stays fast
@@ -189,15 +231,34 @@ function render() {
   $('list').replaceChildren();
   const chats = [...groups].map((g) => '#' + g)
     .concat(online.filter((u) => u !== me).map((u) => '@' + u));
-  for (const chat of chats) {
-    const b = document.createElement('button');
-    b.textContent = (unread.has(chat) ? '● ' : '') + chat;
-    if (chat === current) b.className = 'active';
-    if (chat[0] === '@') b.prepend(face(chat.slice(1)));
-    b.onclick = () => { current = chat; unread.delete(chat); $('app').classList.add('open'); render(); };
-    $('list').append(b);
+  const query = $('search').value.toLowerCase();
+  const lastTime = (c) => history[c]?.at(-1)?.time || 0;
+  chats.sort((x, y) => lastTime(y) - lastTime(x));
+  if (seen()) { unread.delete(current); delete counts[current]; }
+  for (const chat of chats.filter((c) => c.toLowerCase().includes(query))) {
+    const row = document.createElement('button');
+    row.className = 'chat' + (chat === current ? ' active' : '');
+    const info = document.createElement('div');
+    info.className = 'info';
+    const name = document.createElement('b');
+    name.textContent = chat.slice(1);
+    const preview = document.createElement('span');
+    const last = history[chat]?.at(-1);
+    preview.textContent = last ? last.from + ': ' + (last.text || '📎 File')
+      : chat[0] === '#' ? 'Group chat' : 'Online now';
+    info.append(name, preview);
+    row.append(face(chat.slice(1)), info);
+    if (unread.has(chat)) {
+      const badge = document.createElement('i');
+      badge.className = 'badge';
+      badge.textContent = counts[chat] || '!';
+      row.append(badge);
+    }
+    row.onclick = () => { current = chat; unread.delete(chat); delete counts[chat]; $('app').classList.add('open'); render(); };
+    $('list').append(row);
   }
   $('title').textContent = current;
+  drawGame();
   $('file').closest('label').hidden = current === '#General';
   $('messages').replaceChildren(...(history[current] || []).map(bubble));
   $('messages').scrollTop = $('messages').scrollHeight;
@@ -253,7 +314,7 @@ $('newGroup').onclick = () => {
 socket.on('users', (u) => { online = u.names; avatars = u.avatars; render(); });
 socket.on('message', (m) => {
   (history[m.chat] ||= []).push(m);
-  if (m.chat !== current || !seen()) unread.add(m.chat);
+  if (m.chat !== current || !seen()) { unread.add(m.chat); counts[m.chat] = (counts[m.chat] || 0) + 1; }
   render();
 });
 $('back').onclick = () => $('app').classList.remove('open');
