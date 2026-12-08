@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Local Chat</title>
+<style>
+  :root { --bg:#eef1f8; --panel:#fff; --ink:#17203a; --accent:#3446c8; --mine:#dbe0ff; color-scheme:light; }
+  @media (prefers-color-scheme:dark) { :root { --bg:#121727; --panel:#1c2338; --ink:#e8ebf7; --accent:#7f8eff; --mine:#303b78; color-scheme:dark; } }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100dvh; font-family:system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  input, button { font:inherit; padding:10px; border-radius:8px; border:1px solid #8885; background:var(--panel); color:var(--ink); min-width:0; }
+  button { cursor:pointer; }
+  [hidden] { display:none !important; }
+  #login { max-width:320px; margin:auto; padding:20px; display:grid; gap:10px; }
+  #app { display:grid; grid-template-columns:minmax(110px,220px) 1fr; grid-template-rows:100%; height:100%; }
+  aside { background:var(--panel); padding:8px; overflow:auto; display:flex; flex-direction:column; gap:6px; }
+  aside button { text-align:left; flex-shrink:0; overflow:hidden; text-overflow:ellipsis; }
+  aside button.active { background:var(--accent); color:#fff; }
+  main { display:flex; flex-direction:column; min-height:0; min-width:0; }
+  h2 { margin:0; padding:12px; font-size:1.1rem; }
+  #messages { flex:1; overflow:auto; padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .msg { background:var(--panel); padding:8px 12px; border-radius:12px; align-self:flex-start; max-width:85%; overflow-wrap:anywhere; }
+  .msg.me { background:var(--mine); align-self:flex-end; }
+  .msg small { display:block; opacity:.7; }
+  .msg img, .msg audio { max-width:100%; display:block; }
+  #form { display:flex; gap:6px; padding:8px; }
+  #text { flex:1; }
+  button, #form label { min-height:44px; touch-action:manipulation; }
+  #form { align-items:center; padding-bottom:calc(8px + env(safe-area-inset-bottom)); }
+  #back { display:none; }
+  header { display:flex; align-items:center; padding:0 8px; }
+  @media (max-width:600px) {
+    #app { grid-template-columns:100%; }
+    #app main, #app.open aside { display:none; }
+    #app.open main { display:flex; }
+    #back { display:block; }
+    aside button { min-height:56px; }
+  }
+  :root { --grad:linear-gradient(135deg,#5b4bdb,#a23fc4); --accent:#6a48d7; }
+  body { background:radial-gradient(circle at 15% 10%,#8b7bff33,transparent 45%),radial-gradient(circle at 90% 90%,#e45bc433,transparent 45%),var(--bg); }
+  input, button { border-radius:14px; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:1px; }
+  #login { position:relative; top:50%; transform:translateY(-50%); margin:0 auto; width:calc(100% - 32px); max-width:360px; padding:28px; text-align:center; background:var(--panel); border-radius:28px; box-shadow:0 20px 50px #2a1a6a33; }
+  #login h1, #login p { margin:0; }
+  .logo { font-size:3rem; }
+  #login button, #form button, aside button.active { background:var(--grad); color:#fff; border:0; font-weight:600; }
+  aside { border-right:1px solid #8883; padding:12px; }
+  aside button { border:0; background:var(--bg); padding:12px 14px; }
+  header { background:var(--panel); border-bottom:1px solid #8883; gap:6px; }
+  .msg { border-radius:18px 18px 18px 4px; box-shadow:0 2px 6px #0001; line-height:1.4; }
+  .msg.me { background:var(--grad); color:#fff; border-radius:18px 18px 4px 18px; }
+  .msg img { border-radius:12px; margin-top:4px; }
+  #text { border-radius:24px; padding-inline:16px; }
+  .avatar { width:34px; height:34px; border-radius:50%; object-fit:cover; vertical-align:middle; margin-right:8px; background:var(--grad); color:#fff; display:inline-grid; place-items:center; font-weight:700; }
+  .add { cursor:pointer; padding:10px; text-align:center; border:2px dashed var(--accent); border-radius:14px; }
+  #stories { display:flex; gap:6px; overflow-x:auto; flex-shrink:0; }
+  #stories button { padding:2px; width:52px; height:52px; border-radius:50%; background:var(--grad); }
+  #stories .avatar { margin:0; width:44px; height:44px; }
+  #typing { padding:0 12px; min-height:1.3em; }
+  #emojis { display:flex; justify-content:space-around; }
+  #emojis button { border:0; background:none; font-size:1.4rem; }
+  #viewer { position:fixed; inset:0; background:#000e; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:16px; }
+  #viewer img { max-width:100%; max-height:70%; border-radius:16px; }
+</style>
+</head>
+<body>
+<form id="login">
+  <div class="logo">💬</div>
+  <h1>Local Chat</h1>
+  <p>Pick a name and say hi. Be kind, and don’t share private details.</p>
+  <label>Profile picture (optional)<input id="photo" type="file" accept="image/*" style="width:100%"></label>
+  <input id="name" placeholder="Your name" maxlength="24" required>
+  <button>Join chat</button>
+  <p id="error"></p>
+</form>
+<div id="app" hidden>
+  <aside>
+    <label class="add">📸 Add story<input id="storyFile" type="file" accept="image/*" hidden></label>
+    <div id="stories"></div>
+    <button id="newGroup">+ Join group</button>
+    <div id="list" style="display:contents"></div>
+  </aside>
+  <main>
+    <header><button id="back" type="button" aria-label="Back to chats">‹</button><h2 id="title"></h2></header>
+    <div id="messages"></div>
+    <small id="typing"></small>
+    <div id="emojis"></div>
+    <form id="form">
+      <label title="Send photo or audio"><input id="file" type="file" accept="image/*,audio/*" hidden><span style="font-size:1.6rem;cursor:pointer">📎</span></label>
+      <input id="text" placeholder="Message" autocomplete="off" maxlength="2000">
+      <button>Send</button>
+    </form>
+  </main>
+</div>
+<div id="viewer" hidden>
+  <b id="who"></b><img id="storyImg" alt="Story">
+  <div><button id="close">Close</button> <button id="report">Report</button></div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+const $ = (id) => document.getElementById(id);
+const phone = matchMedia('(max-width:600px)');
+const seen = () => !phone.matches || $('app').classList.contains('open');
+let me = '', current = '#General', online = [];
+const groups = new Set(['General']);
+const history = {};
+const unread = new Set();
+let avatars = {}, myAvatar = null, shown = 0, lastTyping = 0, typingTimer;
+
+// Shrink pictures before sending so the app stays fast
+async function shrink(file, size) {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, size / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = img.width * k;
+  c.height = img.height * k;
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+
+function face(name) {
+  const el = document.createElement(avatars[name] ? 'img' : 'span');
+  el.className = 'avatar';
+  if (avatars[name]) { el.src = avatars[name]; el.alt = ''; }
+  else el.textContent = name[0].toUpperCase();
+  return el;
+}
+
+$('photo').onchange = async () => {
+  const f = $('photo').files[0];
+  myAvatar = f ? await shrink(f, 96) : null;
+};
+$('storyFile').onchange = async () => {
+  const f = $('storyFile').files[0];
+  if (f) socket.emit('story', { image: await shrink(f, 800) });
+  $('storyFile').value = '';
+};
+socket.on('stories', (list) => {
+  $('stories').replaceChildren(...list.reverse().map((s) => {
+    const b = document.createElement('button');
+    b.title = s.from;
+    b.append(face(s.from));
+    b.onclick = () => {
+      shown = s.id;
+      $('who').textContent = s.from;
+      $('storyImg').src = s.image;
+      $('viewer').hidden = false;
+    };
+    return b;
+  }));
+});
+$('close').onclick = () => ($('viewer').hidden = true);
+$('report').onclick = () => { socket.emit('report', shown); $('viewer').hidden = true; };
+
+for (const e of ['😂', '❤️', '🔥', '👍', '😮', '🎉']) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = e;
+  b.onclick = () => send({ text: e });
+  $('emojis').append(b);
+}
+$('text').oninput = () => {
+  if (Date.now() - lastTyping < 1500) return;
+  lastTyping = Date.now();
+  socket.emit('typing', { type: current[0] === '@' ? 'user' : 'group', to: current.slice(1) });
+};
+socket.on('typing', (t) => {
+  if (t.chat !== current) return;
+  $('typing').textContent = t.from + ' is typing…';
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => ($('typing').textContent = ''), 2000);
+});
+
+$('login').onsubmit = (e) => {
+  e.preventDefault();
+  const name = $('name').value.trim();
+  socket.emit('login', { name, avatar: myAvatar }, (error) => {
+    if (error) return ($('error').textContent = error);
+    me = name;
+    $('login').hidden = true;
+    $('app').hidden = false;
+    render();
+  });
+};
+
+function render() {
+  $('list').replaceChildren();
+  const chats = [...groups].map((g) => '#' + g)
+    .concat(online.filter((u) => u !== me).map((u) => '@' + u));
+  for (const chat of chats) {
+    const b = document.createElement('button');
+    b.textContent = (unread.has(chat) ? '● ' : '') + chat;
+    if (chat === current) b.className = 'active';
+    if (chat[0] === '@') b.prepend(face(chat.slice(1)));
+    b.onclick = () => { current = chat; unread.delete(chat); $('app').classList.add('open'); render(); };
+    $('list').append(b);
+  }
+  $('title').textContent = current;
+  $('file').closest('label').hidden = current === '#General';
+  $('messages').replaceChildren(...(history[current] || []).map(bubble));
+  $('messages').scrollTop = $('messages').scrollHeight;
+}
+
+function bubble(m) {
+  const div = document.createElement('div');
+  div.className = 'msg' + (m.from === me ? ' me' : '');
+  const who = document.createElement('small');
+  who.textContent = m.from + ', ' + new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  who.prepend(face(m.from));
+  div.append(who, m.text);
+  if (m.file) {
+    const el = document.createElement(m.file.startsWith('data:image/') ? 'img' : 'audio');
+    el.src = m.file;
+    el.controls = true;
+    div.append(el);
+  }
+  return div;
+}
+
+function send(data) {
+  socket.emit('message', { type: current[0] === '@' ? 'user' : 'group', to: current.slice(1), ...data });
+}
+
+$('form').onsubmit = (e) => {
+  e.preventDefault();
+  const text = $('text').value.trim();
+  if (text) send({ text });
+  $('text').value = '';
+};
+
+$('file').onchange = () => {
+  const f = $('file').files[0];
+  if (!f) return;
+  if (f.size > 4e6) return alert('Choose a file under 4 MB');
+  const reader = new FileReader();
+  reader.onload = () => send({ file: reader.result });
+  reader.readAsDataURL(f);
+  $('file').value = '';
+};
+
+$('newGroup').onclick = () => {
+  const g = (prompt('Group name (friends type the same name to join)') || '').trim().slice(0, 24);
+  if (!g) return;
+  groups.add(g);
+  socket.emit('join', g);
+  current = '#' + g;
+  $('app').classList.add('open');
+  render();
+};
+
+socket.on('users', (u) => { online = u.names; avatars = u.avatars; render(); });
+socket.on('message', (m) => {
+  (history[m.chat] ||= []).push(m);
+  if (m.chat !== current || !seen()) unread.add(m.chat);
+  render();
+});
+$('back').onclick = () => $('app').classList.remove('open');
+
+// Phones drop the connection when locked, so log back in automatically
+function rejoin() {
+  socket.emit('login', { name: me, avatar: myAvatar }, (error) => {
+    if (error) return setTimeout(() => socket.connected && rejoin(), 3000);
+    groups.forEach((g) => g !== 'General' && socket.emit('join', g));
+  });
+}
+socket.on('connect', () => me && rejoin());
+</script>
+</body>
+</html>
