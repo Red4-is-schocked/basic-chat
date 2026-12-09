@@ -75,15 +75,19 @@ button{transition:filter .15s,transform .1s}button:hover:enabled{filter:brightne
   <h1>Local Chat</h1>
   <p>Pick a name and say hi. Be kind, and don’t share private details.</p>
   <label>Profile picture (optional)<input id="photo" type="file" accept="image/*" style="width:100%"></label>
-  <input id="name" placeholder="Your name" maxlength="24" required>
+  <input id="name" placeholder="Username" maxlength="20" autocomplete="username" required>
+  <input id="password" type="password" placeholder="Password (8+ characters)" minlength="8" autocomplete="current-password" required>
+  <label><input id="register" type="checkbox"> Create a new account</label>
   <button>Join chat</button>
   <p id="error"></p>
 </form>
 <div id="app" hidden>
   <aside>
     <h3 class="brand">💬 Local Chat</h3>
+    <button id="logout" type="button">Log out</button>
     <label class="add">📸 Add story<input id="storyFile" type="file" accept="image/*" hidden></label>
     <div id="stories"></div>
+    <button id="newChat">+ New private chat</button>
     <button id="newGroup">+ Join group</button>
     <input id="search" type="search" placeholder="Search chats" aria-label="Search chats">
     <div id="list"></div>
@@ -111,14 +115,14 @@ const socket = io();
 const $ = (id) => document.getElementById(id);
 const phone = matchMedia('(max-width:700px)');
 const seen = () => !phone.matches || $('app').classList.contains('open');
-let me = '', current = '#General', online = [];
+let me = '', token = '', current = '#General', online = [];
 const groups = new Set(['General']);
 const history = {};
 const unread = new Set();
 const games = {};
 const counts = {};
 $('search').oninput = () => render();
-socket.on('history', (list) => { history['#General'] = list; render(); });
+socket.on('history', ({ chat, list }) => { history[chat] = list; render(); });
 
 function drawGame() {
   const g = games[current];
@@ -217,10 +221,13 @@ socket.on('typing', (t) => {
 
 $('login').onsubmit = (e) => {
   e.preventDefault();
-  const name = $('name').value.trim();
-  socket.emit('login', { name, avatar: myAvatar }, (error) => {
+  const name = $('name').value.trim().toLowerCase();
+  const password = $('password').value;
+  socket.emit('login', { name, password, register: $('register').checked, avatar: myAvatar }, (error, newToken) => {
     if (error) return ($('error').textContent = error);
     me = name;
+    token = newToken;
+    $('password').value = '';
     $('login').hidden = true;
     $('app').hidden = false;
     render();
@@ -228,9 +235,12 @@ $('login').onsubmit = (e) => {
 };
 
 function render() {
+  remember();
   $('list').replaceChildren();
   const chats = [...groups].map((g) => '#' + g)
-    .concat(online.filter((u) => u !== me).map((u) => '@' + u));
+    .concat([...new Set(online.map((u) => '@' + u)
+      .concat(Object.keys(history).filter((c) => c[0] === '@'), current[0] === '@' ? current : []))]
+      .filter((c) => c !== '@' + me));
   const query = $('search').value.toLowerCase();
   const lastTime = (c) => history[c]?.at(-1)?.time || 0;
   chats.sort((x, y) => lastTime(y) - lastTime(x));
@@ -245,7 +255,7 @@ function render() {
     const preview = document.createElement('span');
     const last = history[chat]?.at(-1);
     preview.textContent = last ? last.from + ': ' + (last.text || '📎 File')
-      : chat[0] === '#' ? 'Group chat' : 'Online now';
+      : chat[0] === '#' ? 'Group chat' : online.includes(chat.slice(1)) ? 'Online now' : 'Offline';
     info.append(name, preview);
     row.append(face(chat.slice(1)), info);
     if (unread.has(chat)) {
@@ -301,6 +311,17 @@ $('file').onchange = () => {
   $('file').value = '';
 };
 
+$('newChat').onclick = () => {
+  const name = (prompt('Friend’s username') || '').trim().toLowerCase();
+  if (!name || name === me) return;
+  socket.emit('find', name, (found) => {
+    if (!found) return alert('No account with that username');
+    current = '@' + name;
+    $('app').classList.add('open');
+    render();
+  });
+};
+
 $('newGroup').onclick = () => {
   const g = (prompt('Group name (friends type the same name to join)') || '').trim().slice(0, 24);
   if (!g) return;
@@ -321,12 +342,41 @@ $('back').onclick = () => $('app').classList.remove('open');
 
 // Phones drop the connection when locked, so log back in automatically
 function rejoin() {
-  socket.emit('login', { name: me, avatar: myAvatar }, (error) => {
+  socket.emit('login', { name: me, token, avatar: myAvatar }, (error) => {
+    if (error === 'Session expired') return forget();
     if (error) return setTimeout(() => socket.connected && rejoin(), 3000);
     groups.forEach((g) => g !== 'General' && socket.emit('join', g));
   });
 }
 socket.on('connect', () => me && rejoin());
+
+// Stay logged in after a refresh (the password itself is never stored)
+function remember() {
+  if (!me) return;
+  try {
+    localStorage.setItem('chat-session', JSON.stringify({ me, token, current, myAvatar,
+      groups: [...groups], open: $('app').classList.contains('open') }));
+  } catch {}
+}
+function forget() {
+  me = '';
+  try { localStorage.removeItem('chat-session'); } catch {}
+  location.reload();
+}
+$('logout').onclick = () => socket.emit('logout', forget);
+$('back').addEventListener('click', remember);
+
+try {
+  const saved = JSON.parse(localStorage.getItem('chat-session'));
+  if (saved?.token) {
+    ({ me, token, current, myAvatar } = saved);
+    saved.groups.forEach((g) => groups.add(g));
+    if (saved.open) $('app').classList.add('open');
+    $('login').hidden = true;
+    $('app').hidden = false;
+    render();
+  }
+} catch {}
 </script>
 </body>
 </html>
