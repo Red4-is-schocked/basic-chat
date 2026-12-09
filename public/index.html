@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>Local Chat</title>
+<title>R4Chat</title>
+<meta name="theme-color" content="#0d0608">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%23e11d48%27/%3E%3Ctext x=%2732%27 y=%2744%27 font-size=%2732%27 font-family=%27Arial%27 font-weight=%27bold%27 text-anchor=%27middle%27 fill=%27white%27%3ER4%3C/text%3E%3C/svg%3E">
 <style>
 :root{--bg:#f3f4fa;--panel:#fff;--soft:#eef0f8;--ink:#171a2e;--dim:#697089;--line:#e3e5f0;--accent:#6254e8;--grad:linear-gradient(135deg,#5b5bf0,#9b45d6);color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#0f111c;--panel:#171a29;--soft:#222639;--ink:#eceefa;--dim:#9aa1bd;--line:#2b3047;--accent:#9188ff;color-scheme:dark}}
@@ -68,11 +70,48 @@ button{transition:filter .15s,transform .1s}button:hover:enabled{filter:brightne
 #board button.o{color:#ff8fcf}
 #viewer{background:#0b0820f2}
 </style>
+<style>
+/* R4Chat red theme */
+:root{--bg:#0d0608;--accent:#ff6b81;--grad:linear-gradient(135deg,#ff2d55,#d4153a 55%,#8c0e2b);--ease:cubic-bezier(.22,1,.36,1)}
+body{background:radial-gradient(ellipse at 0 0,#e11d4855,transparent 55%),radial-gradient(ellipse at 100% 100%,#9f123a66,transparent 55%),radial-gradient(ellipse at 85% 5%,#ff7a4a33,transparent 45%),var(--bg);background-size:140% 140%;animation:drift 18s ease-in-out infinite alternate}
+.brand,#login h1{background:linear-gradient(90deg,#ffd0d8,#ff5d7a);-webkit-background-clip:text;background-clip:text;color:transparent;margin:0;font-weight:700;letter-spacing:-.5px}
+.mark,.logo{display:inline-grid;place-items:center;background:var(--grad);color:#fff;font-weight:700;-webkit-text-fill-color:#fff}
+.mark{padding:2px 8px;margin-right:4px;border-radius:10px;font-size:1.1rem;box-shadow:0 4px 14px #ff2d5566}
+.logo{width:72px;height:72px;margin:0 auto;border-radius:22px;font-size:1.8rem;box-shadow:0 12px 34px #ff2d5577;animation:float 3.5s ease-in-out infinite}
+#login{animation:rise .7s var(--ease) both}
+#login button,#form button,#play{box-shadow:0 6px 20px #ff2d5555}
+.chat.active{background:linear-gradient(90deg,#ff2d5544,#ff2d5511);box-shadow:inset 0 0 0 1px #ff6b8133}
+.msg.me{box-shadow:0 8px 24px #ff2d5544}
+.avatar{background:var(--grad)}
+#board button{color:#ffd479}#board button.o{color:#ff8fa3}
+button,.chat,.add,.msg,.avatar{transition:transform .25s var(--ease),filter .2s,background .25s,box-shadow .25s}
+.chat:hover{transform:translateX(4px)}.add:hover,#stories button:hover{transform:translateY(-2px)}
+#login button:hover,#form button:hover,#play:hover{transform:translateY(-2px);box-shadow:0 10px 26px #ff2d5577}
+.msg.new{animation:pop .35s var(--ease)}
+.msg.me.new{animation-name:popMe}
+.badge{animation:pulse 1.8s ease-in-out infinite}
+#game:not([hidden]){animation:rise .4s var(--ease)}
+#board button{transition:transform .2s var(--ease),background .2s}#board button:hover:enabled{transform:scale(1.1)}
+#viewer:not([hidden]){animation:fade .25s ease-out}#viewer img{animation:zoom .35s var(--ease)}
+#typing:not(:empty){animation:pulse 1.2s ease-in-out infinite}
+@media(max-width:700px){#app.open main{animation:slideIn .35s var(--ease)}#app:not(.open) aside{animation:slideBack .35s var(--ease)}}
+@keyframes drift{to{background-position:100% 100%}}
+@keyframes float{50%{transform:translateY(-6px)}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+@keyframes pop{from{opacity:0;transform:translate(-16px,8px) scale(.92)}}
+@keyframes popMe{from{opacity:0;transform:translate(16px,8px) scale(.92)}}
+@keyframes pulse{50%{opacity:.55;transform:scale(1.06)}}
+@keyframes fade{from{opacity:0}}
+@keyframes zoom{from{opacity:0;transform:scale(.9)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(40px)}}
+@keyframes slideBack{from{opacity:0;transform:translateX(-40px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
 <form id="login">
-  <div class="logo">💬</div>
-  <h1>Local Chat</h1>
+  <div class="logo">R4</div>
+  <h1>R4Chat</h1>
   <p>Pick a name and say hi. Be kind, and don’t share private details.</p>
   <label>Profile picture (optional)<input id="photo" type="file" accept="image/*" style="width:100%"></label>
   <input id="name" placeholder="Username" maxlength="20" autocomplete="username" required>
@@ -83,7 +122,7 @@ button{transition:filter .15s,transform .1s}button:hover:enabled{filter:brightne
 </form>
 <div id="app" hidden>
   <aside>
-    <h3 class="brand">💬 Local Chat</h3>
+    <h3 class="brand"><span class="mark">R4</span>Chat</h3>
     <button id="logout" type="button">Log out</button>
     <label class="add">📸 Add story<input id="storyFile" type="file" accept="image/*" hidden></label>
     <div id="stories"></div>
@@ -120,6 +159,7 @@ const groups = new Set(['General']);
 const history = {};
 const unread = new Set();
 const games = {};
+let fresh = null;
 const counts = {};
 $('search').oninput = () => render();
 socket.on('history', ({ chat, list }) => { history[chat] = list; render(); });
@@ -271,12 +311,13 @@ function render() {
   drawGame();
   $('file').closest('label').hidden = current === '#General';
   $('messages').replaceChildren(...(history[current] || []).map(bubble));
+  fresh = null;
   $('messages').scrollTop = $('messages').scrollHeight;
 }
 
 function bubble(m) {
   const div = document.createElement('div');
-  div.className = 'msg' + (m.from === me ? ' me' : '');
+  div.className = 'msg' + (m.from === me ? ' me' : '') + (m === fresh ? ' new' : '');
   const who = document.createElement('small');
   who.textContent = m.from + ', ' + new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   who.prepend(face(m.from));
@@ -335,6 +376,7 @@ $('newGroup').onclick = () => {
 socket.on('users', (u) => { online = u.names; avatars = u.avatars; render(); });
 socket.on('message', (m) => {
   (history[m.chat] ||= []).push(m);
+  fresh = m;
   if (m.chat !== current || !seen()) { unread.add(m.chat); counts[m.chat] = (counts[m.chat] || 0) + 1; }
   render();
 });
